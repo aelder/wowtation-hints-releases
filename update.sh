@@ -2,13 +2,19 @@
 # Installs or updates WoWtation Hints in the World of Warcraft Forever client
 # running under Wine, Lutris, Bottles or Steam on Linux.
 #   curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.sh | bash
+# Send your recorded fights (/wowhint record) to the developer:
+#   curl -fsSL .../update.sh | bash -s -- send "what happened"
 # With a folder the script cannot find:
 #   curl -fsSL .../update.sh | bash -s -- "/path/to/World of Warcraft/_forever_/Interface/AddOns"
 set -euo pipefail
 URL=https://github.com/aelder/wowtation-hints-releases/releases/latest/download/WoWtationHints.zip
+UPLOAD=https://wowtation-recordings.aelder.workers.dev
 OURS='^WoWtation(Hints[A-Za-z]+|ControllerPreset)$'
 SAVED="${XDG_CONFIG_HOME:-$HOME/.config}/wowtation-hints/addons-path"
-addons="${1:-}"
+SENT="${XDG_CONFIG_HOME:-$HOME/.config}/wowtation-hints/sent"
+send=""
+note=""
+if [ "${1:-}" = "send" ]; then send=1; note="${2:-}"; addons="${WOWTATION_ADDONS:-}"; else addons="${1:-}"; fi
 zip="${WOWTATION_ZIP:-}"
 
 find_forever() {
@@ -37,6 +43,39 @@ if [ "$(basename "$(dirname "$(dirname "$addons")")")" != "_forever_" ]; then
 fi
 mkdir -p "$addons" "$(dirname "$SAVED")"
 printf '%s\n' "$addons" > "$SAVED"
+
+# Sends each character's recording file once. Only the file's contents go:
+# never its folder path, which holds the account number and character name.
+if [ -n "$send" ]; then
+    forever="$(dirname "$(dirname "$addons")")"
+    shopt -s nullglob
+    files=()
+    for f in "$forever"/WTF/Account/*/*/*/SavedVariables/WoWtationHintsPanel.lua; do
+        grep -q '\["lines"\] = {' "$f" && files+=("$f")
+    done
+    if [ ${#files[@]} -eq 0 ]; then
+        echo "No recordings found. In game, type /wowhint record, fight, then /reload or log out to save them."
+        exit 0
+    fi
+    touch "$SENT"
+    build="$(sed -n 's/^## Version: //p' "$addons/WoWtationHintsPanel/WoWtationHintsPanel.toc" 2>/dev/null | tr -d '\r')"
+    note="$(printf '%s' "$note" | tr -cd "[:alnum:]_ .,:;!?'()+/#-" | cut -c1-300)"
+    count=0
+    for f in "${files[@]}"; do
+        hash="$(sha256sum "$f" | cut -d' ' -f1)"
+        grep -qx "$hash" "$SENT" && continue
+        if ! gzip -c "$f" | curl -fsS -o /dev/null -X POST --data-binary @- -H "Content-Type: application/gzip" \
+                -H "X-WoWtation-Build: $build" -H "X-WoWtation-Note: $note" "$UPLOAD/upload"; then
+            echo "Sending failed."; exit 1
+        fi
+        echo "$hash" >> "$SENT"
+        count=$((count + 1))
+    done
+    if [ $count -gt 0 ]; then echo "Sent $count recording file(s). Thank you!"
+    else echo "Those recordings were already sent. Record new fights with /wowhint record."; fi
+    echo "To free space for new recordings, type /wowhint record clear in game."
+    exit 0
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

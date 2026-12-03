@@ -53,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/mai
 
 ## Gamepad layouts (optional)
 
-`WoWtationControllerPreset` adds a gamepad layout for each WoWtation model to [Easy Controller](https://www.curseforge.com/wow/addons/easycontroller): the model's spells on the gamepad bars, most used first. It needs Easy Controller installed and does nothing without it.
+`WoWtationControllerPreset` adds a gamepad layout for each WoWtation model to Easy Controller: the model's spells on the gamepad bars, most used first. It needs Easy Controller installed and does nothing without it.
 
 - When you log in, the layout for your current mode is added to your Easy Controller profile as a set named `WH <mode>`.
 - Switch to it with `/ec profile WH <mode>` out of combat.
@@ -61,11 +61,37 @@ curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/mai
 
 It never changes the set you're using. Leave it disabled if you don't use a gamepad.
 
+## Send recorded fights
+
+Recordings help most. They show what the addon saw and suggested, moment by moment.
+
+1. In game, type `/wowhint record` before a fight. It records your next three solo pulls; `/wowhint record 5` records five.
+2. Fight, then `/reload` or log out so the game saves the recording.
+3. Send it. Add a short note about what looked wrong.
+
+   Windows (PowerShell):
+
+   ```powershell
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.ps1))) -Send -Note 'Rogue 34: Shank shown while on cooldown'
+   ```
+
+   Linux:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.sh | bash -s -- send "Rogue 34: Shank shown while on cooldown"
+   ```
+
+4. Type `/wowhint record clear` in game to make room for new recordings.
+
+**What is sent:** only the contents of each character's `WoWtationHintsPanel.lua` recording file, plus the build number and your note. The file holds the addon's view of your solo fights: your class, level, abilities, cooldowns, the enemies you fought, and the hints shown. Recording only runs in solo pulls, so it contains no other players' names. Your account name, account number, realm and character name are in the file's folder path, which is never sent. Nothing is sent unless you run the command, and each recording is sent only once.
+
+**Where it goes:** a private upload service that only the developer can read. Your IP address isn't stored. Recordings are deleted from the service once the developer downloads them.
+
 ## Reporting problems
 
 Open an [issue](https://github.com/aelder/wowtation-hints-releases/issues) with your class, level, the build number (the version in the AddOns list) and what the hint did compared with what you expected.
 
-If you're asked for a recording, it's saved in `WTF\Account\<account>\<server>\<character>\SavedVariables\WoWtationHintsPanel.lua`. It contains your character's name and game IDs, so send it privately rather than attaching it to a public issue.
+Please don't attach recordings to issues, because issues are public. Use the send command above and mention it in the issue.
 
 ## Uninstall
 
