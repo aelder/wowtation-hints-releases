@@ -26,6 +26,22 @@ If it says it can't find the game, give it the folder:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.ps1))) -AddOns 'D:\Games\World of Warcraft\_forever_\Interface\AddOns'
 ```
 
+### Updater (macOS)
+
+1. Close the game, or plan to type `/reload` afterwards.
+2. Open **Terminal** (press Command-Space, type "Terminal", press Return).
+3. Paste this line and press Return:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.sh | bash
+   ```
+
+The updater looks for the game in `/Applications/World of Warcraft` and works the same way as on Windows: it remembers the folder, so run the same line again for each update. If it can't find the game, add the folder at the end:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.sh | bash -s -- "/Applications/World of Warcraft/_forever_/Interface/AddOns"
+```
+
 ### Updater (Linux: Wine, Lutris, Bottles or Steam)
 
 ```sh
@@ -41,9 +57,9 @@ curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/mai
 ### By hand
 
 1. Download [WoWtationHints.zip](https://github.com/aelder/wowtation-hints-releases/releases/latest/download/WoWtationHints.zip). This link always serves the newest build.
-2. Open your World of Warcraft folder, then `_forever_\Interface\AddOns`. Create `Interface` and `AddOns` if they don't exist.
+2. Open your World of Warcraft folder, then `_forever_\Interface\AddOns`. Create `Interface` and `AddOns` if they don't exist. On a Mac the game is usually in **Applications**, so the folder is `/Applications/World of Warcraft/_forever_/Interface/AddOns`. In Finder, press Command-Shift-G and paste that path to go straight there.
 3. Delete any old folders whose names start with `WoWtationHints` or `WoWtationController`.
-4. Extract the zip there. You should see `WoWtationHintsPanel`, nine `WoWtationHints<Class>` folders and `WoWtationControllerPreset` directly inside `AddOns`, not inside another folder.
+4. Extract the zip there. You should see `WoWtationHintsPanel`, nine `WoWtationHints<Class>` folders and `WoWtationControllerPreset` directly inside `AddOns`, not inside another folder. Safari unzips downloads by itself into a `WoWtationHints` folder: move the folders inside it into `AddOns`, not the `WoWtationHints` folder itself.
 
 ### Then, in game
 
@@ -61,6 +77,7 @@ curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/mai
 
 It never changes the set you're using. Leave it disabled if you don't use a gamepad.
 
+
 ## Send recorded fights
 
 Recordings help most. They show what the addon saw and suggested, moment by moment.
@@ -75,11 +92,13 @@ Recordings help most. They show what the addon saw and suggested, moment by mome
    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.ps1))) -Send -Note 'Rogue 34: Shank shown while on cooldown'
    ```
 
-   Linux:
+   macOS (Terminal) or Linux:
 
    ```sh
    curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.sh | bash -s -- send "Rogue 34: Shank shown while on cooldown"
    ```
+
+   It finds the game folder the same way as the updater, or uses the one the updater remembered.
 
 4. Type `/wowhint record clear` in game to make room for new recordings.
 

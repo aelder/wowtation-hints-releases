@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs or updates WoWtation Hints in the World of Warcraft Forever client
-# running under Wine, Lutris, Bottles or Steam on Linux.
+# on macOS, or under Wine, Lutris, Bottles or Steam on Linux. Runs in the
+# bash 3.2 that macOS ships.
 #   curl -fsSL https://raw.githubusercontent.com/aelder/wowtation-hints-releases/main/update.sh | bash
 # Send your recorded fights (/wowhint record) to the developer:
 #   curl -fsSL .../update.sh | bash -s -- send "what happened"
@@ -17,8 +18,17 @@ note=""
 if [ "${1:-}" = "send" ]; then send=1; note="${2:-}"; addons="${WOWTATION_ADDONS:-}"; else addons="${1:-}"; fi
 zip="${WOWTATION_ZIP:-}"
 
+# macOS has shasum; Linux has sha256sum.
+checksum() {
+    if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1
+    else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
 find_forever() {
     local prefix wow
+    for wow in "/Applications/World of Warcraft" "$HOME/Applications/World of Warcraft"; do
+        if [ -d "$wow/_forever_" ]; then printf '%s\n' "$wow/_forever_/Interface/AddOns"; return; fi
+    done
     for prefix in "$HOME"/Games/*/drive_c "$HOME"/.wine/drive_c "$HOME"/.local/share/wineprefixes/*/drive_c \
                   "$HOME"/.local/share/bottles/bottles/*/drive_c \
                   "$HOME"/.var/app/com.usebottles.bottles/data/bottles/bottles/*/drive_c \
@@ -62,7 +72,7 @@ if [ -n "$send" ]; then
     note="$(printf '%s' "$note" | tr -cd "[:alnum:]_ .,:;!?'()+/#-" | cut -c1-300)"
     count=0
     for f in "${files[@]}"; do
-        hash="$(sha256sum "$f" | cut -d' ' -f1)"
+        hash="$(checksum "$f")"
         grep -qx "$hash" "$SENT" && continue
         if ! gzip -c "$f" | curl -fsS -o /dev/null -X POST --data-binary @- -H "Content-Type: application/gzip" \
                 -H "X-WoWtation-Build: $build" -H "X-WoWtation-Note: $note" "$UPLOAD/upload"; then
